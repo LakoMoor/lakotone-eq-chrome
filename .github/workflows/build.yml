@@ -1,21 +1,63 @@
-name: Build Chrome extension
+name: Build and release Chrome extension
 
 on:
   push:
+    branches:
+      - main
+    tags:
+      - "v*"
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
-      - run: npm run package
-      - uses: actions/upload-artifact@v4
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build and package extension
+        run: npm run package
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
         with:
-          name: lakotone-eq-chrome
+          name: lakotone-eq-chrome-${{ github.sha }}
           path: release/*.zip
+          if-no-files-found: error
+
+      - name: Verify release version
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        run: |
+          tag_version="${GITHUB_REF_NAME#v}"
+          manifest_version="$(node -p "require('./src/manifest.json').version")"
+          package_version="$(node -p "require('./package.json').version")"
+
+          if [[ "$tag_version" != "$manifest_version" || "$tag_version" != "$package_version" ]]; then
+            echo "Tag ($tag_version), manifest ($manifest_version), and package ($package_version) versions must match."
+            exit 1
+          fi
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh release create "${{ github.ref_name }}"
+          release/*.zip
+          --verify-tag
+          --generate-notes
+          --title "LakoTone EQ ${{ github.ref_name }}"
