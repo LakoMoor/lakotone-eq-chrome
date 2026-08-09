@@ -3,6 +3,11 @@
   <h1>LakoTone EQ</h1>
   <p>A privacy-friendly parametric equalizer for Chromium browsers.</p>
   <p><strong>11 filters · Live spectrum · Presets · Local audio processing</strong></p>
+  <p>
+    <a href="https://github.com/LakoMoor/lakotone-eq-chrome/actions/workflows/build.yml"><img src="https://github.com/LakoMoor/lakotone-eq-chrome/actions/workflows/build.yml/badge.svg" alt="Build status" /></a>
+    <a href="https://github.com/LakoMoor/lakotone-eq-chrome/releases"><img src="https://img.shields.io/github/v/release/LakoMoor/lakotone-eq-chrome?display_name=tag" alt="Latest release" /></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0--only-5eead4" alt="AGPL-3.0-only license" /></a>
+  </p>
 </div>
 
 ![LakoTone EQ interface](store-assets/screenshot-1280x800.png)
@@ -53,6 +58,17 @@ npm run package
 
 The upload-ready archive is written to `release/lakotone-eq-<version>.zip`. The manifest is placed at the root of the archive as required by Chrome Web Store.
 
+## Publishing a release
+
+Keep the versions in `package.json` and `src/manifest.json` identical, commit the change to `main`, then create and push a matching tag:
+
+```bash
+git tag -a v1.0.0 -m "LakoTone EQ v1.0.0"
+git push origin v1.0.0
+```
+
+The GitHub Actions workflow builds the extension, validates all three version values, and publishes `lakotone-eq-<version>.zip` in a GitHub Release with automatically generated release notes. A mismatched tag fails before any release is created.
+
 ## Project structure
 
 ```text
@@ -93,6 +109,7 @@ The repository includes all required publishing artwork:
 - Increase `version` in `src/manifest.json` before uploading an update.
 - Never commit Chrome `.pem` signing keys. They are ignored by `.gitignore`.
 - GitHub Actions builds an uploadable ZIP for every push and pull request.
+- A `v*` tag publishes the verified ZIP as a GitHub Release.
 
 ## License and provenance
 
