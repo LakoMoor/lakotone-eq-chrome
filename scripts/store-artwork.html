@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      * { box-sizing: border-box; }
+      html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+      body {
+        background: #070a0f;
+        color: #e7eef8;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+      .artboard {
+        position: relative;
+        display: grid;
+        grid-template-columns: 390px 1fr;
+        align-items: center;
+        width: 100vw;
+        height: 100vh;
+        padding: 54px 46px 54px 70px;
+        overflow: hidden;
+        background: radial-gradient(circle at 16% 0%, rgba(94,234,212,.16), transparent 38%), #070a0f;
+      }
+      .grid {
+        position: absolute;
+        inset: 0;
+        opacity: .12;
+        background-image: linear-gradient(#34455c 1px, transparent 1px), linear-gradient(90deg, #34455c 1px, transparent 1px);
+        background-size: 48px 48px;
+        mask-image: linear-gradient(to bottom, black, transparent 86%);
+      }
+      .copy { position: relative; z-index: 2; }
+      .logo { width: 88px; height: 88px; margin-bottom: 26px; }
+      .wordmark { font-size: 50px; font-weight: 780; letter-spacing: -.045em; }
+      .wordmark span { color: #5eead4; }
+      .tagline { max-width: 330px; margin: 18px 0 28px; color: #93a4ba; font-size: 20px; line-height: 1.45; }
+      .byline { color: #5eead4; font-size: 13px; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+      ul { display: grid; gap: 13px; margin: 0; padding: 0; list-style: none; color: #c4cfdd; font-size: 16px; }
+      li::before { content: ""; display: inline-block; width: 7px; height: 7px; margin: 0 11px 2px 0; border-radius: 50%; background: #5eead4; box-shadow: 0 0 12px rgba(94,234,212,.65); }
+      .product-shot {
+        position: relative;
+        z-index: 2;
+        justify-self: end;
+        width: 664px;
+        border: 1px solid #34455c;
+        border-radius: 15px;
+        box-shadow: 0 28px 80px rgba(0,0,0,.55);
+      }
+      .wave { position: absolute; left: -90px; bottom: -70px; width: 650px; fill: none; stroke: #5eead4; stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; opacity: .16; filter: drop-shadow(0 0 18px rgba(94,234,212,.28)); }
+    </style>
+  </head>
+  <body>
+    <div class="artboard">
+      <div class="grid"></div>
+      <div class="copy">
+        <img class="logo" src="../src/icon.svg" alt="" />
+        <div class="wordmark">LakoTone <span>EQ</span></div>
+        <div class="tagline">Precise sound control for every browser tab.</div>
+        <div class="byline">Source available by LakoMoor</div>
+        <ul>
+          <li>11-point parametric equalizer</li>
+          <li>Live spectrum and master gain</li>
+          <li>Local processing, no analytics</li>
+        </ul>
+      </div>
+      <img class="product-shot" src="../tests/popup-artwork.png" alt="LakoTone EQ interface" />
+      <svg class="wave" viewBox="0 0 800 300" aria-hidden="true"><path d="M0 170h100l55-115 75 210 82-245 60 150h95l62-74 55 74h216"/></svg>
+    </div>
+  </body>
+</html>

@@ -1,4 +1,5 @@
 const OFFSCREEN_URL = "offscreen.html";
+const PRESET_PREFIX = "PRESETS.";
 
 let creatingOffscreenDocument = null;
 
@@ -46,8 +47,33 @@ async function sendToOffscreen(message) {
   return chrome.runtime.sendMessage({ ...message, target: "offscreen" });
 }
 
-async function startCurrentTabCapture() {
-  const tab = await getActiveTab();
+async function getStoredPresets() {
+  const storedValues = await chrome.storage.sync.get(null);
+  return Object.fromEntries(
+    Object.entries(storedValues)
+      .filter(([key]) => key.startsWith(PRESET_PREFIX))
+      .map(([key, value]) => [key.slice(PRESET_PREFIX.length), value]),
+  );
+}
+
+async function handlePresetStorageMessage(message) {
+  switch (message.type) {
+    case "storageGetPresets":
+      return getStoredPresets();
+    case "storageSavePreset":
+      await chrome.storage.sync.set({
+        [`${PRESET_PREFIX}${message.name}`]: message.preset,
+      });
+      return { saved: true };
+    case "storageDeletePreset":
+      await chrome.storage.sync.remove(`${PRESET_PREFIX}${message.name}`);
+      return { deleted: true };
+    default:
+      return null;
+  }
+}
+
+function assertTabCanBeCaptured(tab) {
   if (
     !tab ||
     tab.id == null ||
@@ -60,6 +86,32 @@ async function startCurrentTabCapture() {
       "This page cannot be captured. Open a normal web page and try again.",
     );
   }
+}
+
+async function engineIsCapturingTab(tabId) {
+  const status = await sendToOffscreen({ type: "getCaptureStatus", tabId });
+  return Boolean(status?.streaming);
+}
+
+async function startCurrentTabCapture(tab = null) {
+  tab ||= await getActiveTab();
+  assertTabCanBeCaptured(tab);
+
+  if (await engineIsCapturingTab(tab.id)) {
+    return { streaming: true, alreadyCapturing: true };
+  }
+
+  const capturedTabs = await chrome.tabCapture.getCapturedTabs();
+  const existingCapture = capturedTabs.find(
+    (capture) =>
+      capture.tabId === tab.id &&
+      (capture.status === "pending" || capture.status === "active"),
+  );
+  if (existingCapture) {
+    throw new Error(
+      "This tab is already being captured by another extension or sharing session.",
+    );
+  }
 
   const streamId = await chrome.tabCapture.getMediaStreamId({
     targetTabId: tab.id,
@@ -67,14 +119,39 @@ async function startCurrentTabCapture() {
   return sendToOffscreen({ type: "startCapture", streamId, tab });
 }
 
+async function toggleCurrentTabCapture(on) {
+  const tab = await getActiveTab();
+  if (on) return startCurrentTabCapture(tab);
+  if (!tab?.id) return { streaming: false };
+  return sendToOffscreen({ type: "stopCapture", tabId: tab.id });
+}
+
+async function routeMessage(message) {
+  if (message.target === "serviceWorker") {
+    return handlePresetStorageMessage(message);
+  }
+
+  if (message.type === "eqTab") {
+    return toggleCurrentTabCapture(Boolean(message.on));
+  }
+
+  if (
+    message.type === "getCurrentTabStatus" ||
+    message.type === "getWorkspaceStatus" ||
+    message.type === "getFullRefresh"
+  ) {
+    const activeTab = await getActiveTab();
+    return sendToOffscreen({ ...message, activeTabId: activeTab?.id ?? null });
+  }
+
+  return sendToOffscreen(message);
+}
+
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (!message || message.target === "offscreen" || message.target === "popup")
     return;
 
-  const operation =
-    message.type === "eqTab" && message.on
-      ? startCurrentTabCapture()
-      : sendToOffscreen(message);
+  const operation = routeMessage(message);
 
   operation
     .then((response) => sendResponse(response))

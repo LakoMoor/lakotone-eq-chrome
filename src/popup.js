@@ -8,9 +8,11 @@
  * the bundled Snap.svg dependency.
  */
 
-const GRAPH_WIDTH = 600;
-const GRAPH_HEIGHT = 300;
-const GAIN_GRAPH_WIDTH = 30;
+const GRAPH_WIDTH = 540;
+const GRAPH_HEIGHT = 260;
+const GAIN_GRAPH_WIDTH = 28;
+const GRAPH_VERTICAL_PADDING = 6;
+const FILTER_HANDLE_RADIUS = 4;
 const MIN_FILTER_GAIN_DB = -30;
 const MAX_FILTER_GAIN_DB = 30;
 const MIN_DISPLAY_GAIN_DB = -30;
@@ -45,21 +47,24 @@ let activeDrag = null;
 let responseAudioContext = null;
 let responseAudioContextSampleRate = 0;
 
-document.addEventListener("DOMContentLoaded", initializePopup);
+document.addEventListener("DOMContentLoaded", () => void initializePopup());
 chrome.runtime.onMessage.addListener(handleRuntimeMessage);
 
-function initializePopup() {
+async function initializePopup() {
   cacheElements();
   bindInterfaceEvents();
   restoreSelectedSection();
   updateVisualizerButton();
 
-  sendMessage({ type: "onPopupOpen" });
-  sendMessage({ type: "getFullRefresh" });
+  await sendMessage({ type: "onPopupOpen" });
+  const status = await sendMessage({ type: "getFullRefresh" });
 
-  // Opening the popup enables the equalizer for the active web tab.
-  // equalizer for the active web tab.
-  startEqualizingCurrentTab();
+  // Reopening the toolbar popup must not request a second stream for a tab
+  // that is already captured. Standalone mode only displays existing state.
+  const isStandalonePage = new URLSearchParams(location.search).has("full");
+  if (!status?.streaming && !isStandalonePage) {
+    await startEqualizingCurrentTab();
+  }
 }
 
 function cacheElements() {
@@ -101,7 +106,10 @@ function bindInterfaceEvents() {
     .addEventListener("click", () => elements.importFile.click());
   elements.importFile.addEventListener("change", importPresetFiles);
   elements.presetName.addEventListener("keydown", (event) => {
-    if (event.key === "Enter") saveCurrentPreset();
+    if (event.key === "Enter") {
+      event.preventDefault();
+      void saveCurrentPreset();
+    }
   });
 
   elements.visualizerButton.addEventListener("click", toggleVisualizer);
@@ -174,7 +182,7 @@ function updateCurrentTabButton(isStreaming) {
 }
 
 function startEqualizingCurrentTab() {
-  sendMessage({ type: "eqTab", on: true });
+  return sendMessage({ type: "eqTab", on: true });
 }
 
 function renderEqualizer() {
@@ -232,22 +240,24 @@ function drawFrequencyGrid() {
     appendLine(elements.equalizerSvg, x, 0, x, 15, 1);
     appendLine(elements.equalizerSvg, x, GRAPH_HEIGHT, x, GRAPH_HEIGHT - 15, 1);
     appendLine(elements.equalizerSvg, x, GRAPH_HEIGHT / 2 - 10, x, GRAPH_HEIGHT / 2 + 10, 0.25);
-    const textAnchor =
-      x > GRAPH_WIDTH - 35 ? "end" : x < 25 ? "start" : "middle";
-    appendText(
-      elements.equalizerSvg,
-      x,
-      GRAPH_HEIGHT - 18,
-      String(Math.round(graphXToFrequency(x))),
-      { "text-anchor": textAnchor },
-    );
+    if (frequency >= 20) {
+      const textAnchor = x > GRAPH_WIDTH - 35 ? "end" : "middle";
+      appendText(
+        elements.equalizerSvg,
+        x,
+        GRAPH_HEIGHT - 8,
+        String(Math.round(frequency)),
+        { "text-anchor": textAnchor, "dominant-baseline": "auto" },
+      );
+    }
   }
 
   for (let gain = MIN_FILTER_GAIN_DB; gain <= MAX_FILTER_GAIN_DB; gain += 5) {
     const y = gainDbToGraphY(gain);
     appendLine(elements.equalizerSvg, 0, y, 5, y, gain === 0 ? 0.8 : 0.35);
     if (gain % 10 === 0) {
-      appendText(elements.equalizerSvg, 7, y, `${gain}`, {
+      const labelY = clamp(y, 9, GRAPH_HEIGHT - 9);
+      appendText(elements.equalizerSvg, 7, labelY, `${gain}`, {
         "dominant-baseline": "middle",
       });
     }
@@ -327,9 +337,13 @@ function drawMasterGainControl() {
 
 function drawFilterHandle(filter, index) {
   const circle = createSvgElement("circle", {
-    cx: frequencyToGraphX(filter.frequency),
+    cx: clamp(
+      frequencyToGraphX(filter.frequency),
+      FILTER_HANDLE_RADIUS,
+      GRAPH_WIDTH - FILTER_HANDLE_RADIUS,
+    ),
     cy: gainDbToGraphY(filter.gain),
-    r: 4,
+    r: FILTER_HANDLE_RADIUS,
     fill: filter.type === "peaking" ? COLORS.peak : COLORS.shelf,
     stroke: filter.type === "peaking" ? COLORS.peak : COLORS.shelf,
     class: "filterDot",
@@ -365,9 +379,11 @@ function drawFilterResponse(filter) {
   const phases = new Float32Array(pointCount);
   for (let index = 0; index < pointCount; index += 1) {
     const x = (index / (pointCount - 1)) * GRAPH_WIDTH;
+    // Sampling below the minimum draggable frequency is intentional. It lets
+    // shelf filters reach their full plateau when their handle is at 5 Hz.
     frequencies[index] = Math.min(
       sampleRate / 2,
-      Math.max(5, graphXToFrequency(x)),
+      Math.max(0.01, graphXToFrequency(x)),
     );
   }
   node.getFrequencyResponse(frequencies, magnitudes, phases);
@@ -532,19 +548,34 @@ function renderPresetButtons(presets) {
   }
 }
 
-function saveCurrentPreset() {
+async function saveCurrentPreset() {
   const presetName = elements.presetName.value.trim();
   if (!presetName) {
     showNotification("Type a name in the Preset Name box, then click Save Preset.");
     elements.presetName.focus();
     return;
   }
-  sendMessage({ type: "savePreset", preset: presetName });
+  const response = await sendMessage({ type: "savePreset", preset: presetName });
+  if (response?.error) {
+    showNotification(`Could not save preset: ${response.error}`);
+    return;
+  }
+  showNotification(`Preset “${presetName}” saved.`, "success");
 }
 
-function deleteSelectedPreset() {
+async function deleteSelectedPreset() {
   const presetName = elements.presetName.value.trim();
-  if (presetName) sendMessage({ type: "deletePreset", preset: presetName });
+  if (!presetName) return;
+  const response = await sendMessage({
+    type: "deletePreset",
+    preset: presetName,
+  });
+  if (response?.error) {
+    showNotification(`Could not delete preset: ${response.error}`);
+    return;
+  }
+  elements.presetName.value = "";
+  showNotification(`Preset “${presetName}” deleted.`, "success");
 }
 
 async function importPresetFiles() {
@@ -609,7 +640,11 @@ function drawSpectrum(values) {
     if (frequency > MAX_GRAPH_FREQUENCY) break;
     const normalizedLevel = clamp((values[index] + 100) / 100, 0, 1);
     points.push(
-      `${frequencyToGraphX(frequency)},${GRAPH_HEIGHT * (1 - normalizedLevel)}`,
+      `${frequencyToGraphX(frequency)},${clamp(
+        GRAPH_HEIGHT * (1 - normalizedLevel),
+        GRAPH_VERTICAL_PADDING,
+        GRAPH_HEIGHT - GRAPH_VERTICAL_PADDING,
+      )}`,
     );
   }
 
@@ -623,8 +658,9 @@ function drawSpectrum(values) {
   elements.equalizerSvg.append(spectrumElement);
 }
 
-function showNotification(message) {
+function showNotification(message, kind = "error") {
   elements.notification.textContent = message;
+  elements.notification.classList.toggle("success", kind === "success");
   elements.notification.classList.add("show");
   window.setTimeout(
     () => elements.notification.classList.remove("show"),
@@ -653,22 +689,44 @@ function graphXToFrequency(x) {
 
 function gainDbToGraphY(gainDb) {
   const range = MAX_FILTER_GAIN_DB - MIN_FILTER_GAIN_DB;
-  return GRAPH_HEIGHT * (1 - (gainDb - MIN_FILTER_GAIN_DB) / range);
+  const drawableHeight = GRAPH_HEIGHT - GRAPH_VERTICAL_PADDING * 2;
+  const normalizedGain =
+    (clamp(gainDb, MIN_FILTER_GAIN_DB, MAX_FILTER_GAIN_DB) -
+      MIN_FILTER_GAIN_DB) /
+    range;
+  return GRAPH_VERTICAL_PADDING + drawableHeight * (1 - normalizedGain);
 }
 
 function graphYToGainDb(y) {
   const range = MAX_FILTER_GAIN_DB - MIN_FILTER_GAIN_DB;
-  return (1 - clamp(y / GRAPH_HEIGHT, 0, 1)) * range + MIN_FILTER_GAIN_DB;
+  const drawableHeight = GRAPH_HEIGHT - GRAPH_VERTICAL_PADDING * 2;
+  const normalizedY = clamp(
+    (y - GRAPH_VERTICAL_PADDING) / drawableHeight,
+    0,
+    1,
+  );
+  return (1 - normalizedY) * range + MIN_FILTER_GAIN_DB;
 }
 
 function displayGainDbToY(gainDb) {
   const range = MAX_DISPLAY_GAIN_DB - MIN_DISPLAY_GAIN_DB;
-  return GRAPH_HEIGHT * (1 - (gainDb - MIN_DISPLAY_GAIN_DB) / range);
+  const drawableHeight = GRAPH_HEIGHT - GRAPH_VERTICAL_PADDING * 2;
+  const normalizedGain =
+    (clamp(gainDb, MIN_DISPLAY_GAIN_DB, MAX_DISPLAY_GAIN_DB) -
+      MIN_DISPLAY_GAIN_DB) /
+    range;
+  return GRAPH_VERTICAL_PADDING + drawableHeight * (1 - normalizedGain);
 }
 
 function yToDisplayGainDb(y) {
   const range = MAX_DISPLAY_GAIN_DB - MIN_DISPLAY_GAIN_DB;
-  return (1 - clamp(y / GRAPH_HEIGHT, 0, 1)) * range + MIN_DISPLAY_GAIN_DB;
+  const drawableHeight = GRAPH_HEIGHT - GRAPH_VERTICAL_PADDING * 2;
+  const normalizedY = clamp(
+    (y - GRAPH_VERTICAL_PADDING) / drawableHeight,
+    0,
+    1,
+  );
+  return (1 - normalizedY) * range + MIN_DISPLAY_GAIN_DB;
 }
 
 function displayDbToLinearGain(gainDb) {

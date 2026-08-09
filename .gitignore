@@ -4,5 +4,6 @@ release/
 *.pem
 *.crx
 *.log
+tests/*.png
 .DS_Store
 Thumbs.db
