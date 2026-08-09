@@ -1,0 +1,16 @@
+{
+  "name": "lakotone-eq-production-build",
+  "version": "1.0.0",
+  "private": true,
+  "license": "SEE LICENSE IN LICENSE",
+  "scripts": {
+    "build": "node scripts/build-chrome.mjs",
+    "package": "npm run build && node scripts/package-chrome.mjs",
+    "check": "npm run build"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "html-minifier-terser": "7.2.0",
+    "terser": "5.49.2"
+  }
+}

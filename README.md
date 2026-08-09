@@ -1,0 +1,105 @@
+<div align="center">
+  <img src="store-assets/icon512.png" width="112" alt="LakoTone EQ logo" />
+  <h1>LakoTone EQ</h1>
+  <p>A privacy-friendly parametric equalizer for Chromium browsers.</p>
+  <p><strong>11 filters · Live spectrum · Presets · Local audio processing</strong></p>
+</div>
+
+![LakoTone EQ interface](store-assets/screenshot-1280x800.png)
+
+## About
+
+LakoTone EQ gives you precise visual control over audio playing in the current browser tab. Drag the filter points to shape individual frequency ranges, adjust the master gain, inspect the live spectrum, and save reusable sound profiles.
+
+The extension processes audio locally with the Web Audio API. It contains no analytics, advertisements, accounts, remote code, or external API calls.
+
+## Features
+
+- 11 adjustable filters from deep bass to upper treble;
+- draggable frequency and gain controls;
+- Shift-drag control for filter width (Q);
+- live frequency spectrum;
+- master gain and built-in bass boost;
+- local presets with JSON import and export;
+- controls for multiple processed tabs;
+- Manifest V3 and Chrome 116+ support.
+
+## Install from source
+
+1. Download or clone this repository.
+2. Open `chrome://extensions` in Chrome.
+3. Enable **Developer mode**.
+4. Click **Load unpacked**.
+5. Select the `src` directory.
+
+The readable development version is ready to load without a build step.
+
+## Build
+
+Install Node.js 20 or newer, then run:
+
+```bash
+npm install
+npm run build
+```
+
+The minified extension is written to `dist/chrome`. The build removes comments and source maps, shortens local identifiers, bundles JavaScript, and minifies HTML/CSS. It intentionally avoids prohibited control-flow or string-array obfuscation.
+
+## Create a Chrome Web Store ZIP
+
+```bash
+npm run package
+```
+
+The upload-ready archive is written to `release/lakotone-eq-<version>.zip`. The manifest is placed at the root of the archive as required by Chrome Web Store.
+
+## Project structure
+
+```text
+src/             Readable Chrome extension source
+scripts/         Production build and packaging scripts
+docs/            Store listing copy and privacy policy
+store-assets/    Screenshots, icon master, and promo artwork
+dist/chrome/     Generated unpacked production build
+release/         Generated upload-ready ZIP files
+```
+
+## Permissions
+
+| Permission | Why it is needed |
+| --- | --- |
+| `activeTab` | Selects the tab the user explicitly chooses to equalize. |
+| `tabCapture` | Captures that tab's audio for local processing. |
+| `offscreen` | Keeps the Web Audio graph active after the popup closes. |
+| `storage` | Saves equalizer settings and custom presets locally. |
+| `tabs` | Displays and manages tabs currently being processed. |
+
+See the full [privacy policy](docs/PRIVACY.md) and the prepared [Chrome Web Store listing](docs/STORE_LISTING.md).
+
+## Store artwork
+
+![Small promotional tile](store-assets/promo-440x280.png)
+
+The repository includes all required publishing artwork:
+
+- 128×128 extension icon in `src/icon128.png`;
+- 1280×800 product screenshot;
+- 440×280 small promotional tile;
+- 1400×560 optional marquee image.
+
+## Development notes
+
+- Edit only files in `src`; `dist` is regenerated on every build.
+- Increase `version` in `src/manifest.json` before uploading an update.
+- Never commit Chrome `.pem` signing keys. They are ignored by `.gitignore`.
+- GitHub Actions builds an uploadable ZIP for every push and pull request.
+
+## License and provenance
+
+LakoTone EQ is a modernized reconstruction of the legacy Ears Audio Toolkit behavior. The original public package identified Kevin King / Vaux Audio as its developer, and no public redistribution license was located during preparation of this repository.
+
+Original contributions authored for LakoTone EQ by LakoMoor are licensed under the strict copyleft **[GNU AGPL v3](LICENSE)** (`AGPL-3.0-only`). Modified versions must preserve the license and provide corresponding source under its terms, including the network-source obligation in section 13 where applicable.
+
+This grant cannot relicense third-party material that LakoMoor does not own or have permission to license. Read [NOTICE.md](NOTICE.md) for the exact scope before distributing the complete extension. Obtain permission from the original rights holder or replace any remaining legacy-derived implementation with independently licensed code before public release.
+
+Maintained by [LakoMoor](https://github.com/LakoMoor).

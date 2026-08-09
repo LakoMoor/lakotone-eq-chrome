@@ -1,0 +1,73 @@
+# LakoTone EQ — store listing
+
+## Short description
+
+Privacy-friendly parametric equalizer with live spectrum, per-tab audio control, and reusable presets.
+
+## Full description (English)
+
+LakoTone EQ gives you precise, visual control over audio playing in your browser.
+
+Shape the sound of the current tab with an 11-point parametric equalizer, inspect the live frequency spectrum, adjust the master gain, and save your own reusable presets. Each filter can be moved freely across frequency and gain; Shift-drag changes its width (Q).
+
+Features:
+
+- 11 adjustable filters from deep bass to the upper treble;
+- live spectrum visualization;
+- master gain control;
+- built-in bass boost;
+- custom presets with JSON import and export;
+- control of multiple processed tabs;
+- local audio processing with no analytics.
+
+LakoTone EQ processes audio on your device. It does not upload audio, browsing history, or presets to an external server.
+
+Source-available project maintained by LakoMoor.
+
+## Полное описание (Русский)
+
+LakoTone EQ — открытый параметрический эквалайзер для точной настройки звука в браузере.
+
+Настраивайте звук текущей вкладки с помощью 11 фильтров, наблюдайте частотный спектр в реальном времени, меняйте общее усиление и сохраняйте собственные пресеты. Точки можно свободно перемещать по частоте и усилению, а Shift-перетаскивание изменяет ширину фильтра (Q).
+
+Возможности:
+
+- 11 настраиваемых фильтров от глубокого баса до верхних частот;
+- визуализация спектра в реальном времени;
+- регулировка общего усиления;
+- готовое усиление баса;
+- пользовательские пресеты с импортом и экспортом JSON;
+- управление несколькими обрабатываемыми вкладками;
+- локальная обработка звука без аналитики.
+
+Звук обрабатывается только на устройстве пользователя. Расширение не отправляет аудио, историю браузера или пресеты на внешние серверы.
+
+Проект с доступным исходным кодом, поддерживаемый LakoMoor.
+
+## Permission explanations
+
+- `activeTab` — identifies the tab selected by the user for equalization.
+- `tabCapture` — captures audio from that tab so the equalizer can process it.
+- `offscreen` — keeps the Web Audio processing graph alive while the popup is closed.
+- `storage` — stores equalizer settings and custom presets locally.
+- `tabs` — displays and manages the list of tabs currently being processed.
+
+## Category and language
+
+- Suggested category: Fun / Entertainment
+- Primary language: English
+- Developer name: LakoMoor
+- Support/homepage: `https://github.com/LakoMoor/lakotone-eq` (publish the repository before adding this URL to the store)
+
+## Suggested screenshot captions
+
+1. Shape every frequency with precise, draggable filters.
+2. See your sound with a responsive live spectrum.
+3. Save, export, and reuse your own sound profiles.
+4. Process audio locally — no account and no analytics.
+
+## Submission notes
+
+The production build uses only the forms of minification explicitly allowed by Chrome Web Store policy: whitespace/comment removal, identifier shortening, and file bundling. Do not add control-flow or string-array obfuscation before submission.
+
+LakoMoor-authored contributions are available under `AGPL-3.0-only`. Publish the repository and keep a working source-code link in the store listing so recipients of the packaged extension can obtain the corresponding source. See `NOTICE.md` for the third-party rights limitation that must be resolved before public distribution.

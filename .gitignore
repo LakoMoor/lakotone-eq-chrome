@@ -1,0 +1,8 @@
+node_modules/
+dist/
+release/
+*.pem
+*.crx
+*.log
+.DS_Store
+Thumbs.db
