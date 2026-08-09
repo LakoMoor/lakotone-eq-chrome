@@ -2,14 +2,13 @@ const FILTER_FREQUENCIES = [
   20, 40, 80, 160, 320, 640, 1280, 2560, 5120, 10240, 20480,
 ];
 const FILTER_QS = Array(FILTER_FREQUENCIES.length).fill(0.7071);
-const PRESET_PREFIX = "PRESETS.";
-
 let audioContext = null;
 let preGain = null;
 let outputGain = null;
 let analyser = null;
 let filters = [];
 const captures = new Map();
+let lastActiveTabId = null;
 
 function notifyPopup(message) {
   chrome.runtime.sendMessage({ ...message, target: "popup" }).catch(() => {});
@@ -93,25 +92,34 @@ function modifyFilter(message) {
   reconnectFilters();
 }
 
+async function sendStorageMessage(message) {
+  const response = await chrome.runtime.sendMessage({
+    ...message,
+    target: "serviceWorker",
+  });
+  if (response?.error) throw new Error(response.error);
+  return response;
+}
+
 async function getPresets() {
-  const synced = await chrome.storage.sync.get(null);
-  const presets = {};
-  for (const [key, value] of Object.entries(synced)) {
-    if (key.startsWith(PRESET_PREFIX))
-      presets[key.slice(PRESET_PREFIX.length)] = value;
-  }
-  return presets;
+  return (await sendStorageMessage({ type: "storageGetPresets" })) || {};
 }
 
 async function savePreset(name, preset) {
-  await chrome.storage.sync.set({ [`${PRESET_PREFIX}${name}`]: preset });
+  return sendStorageMessage({
+    type: "storageSavePreset",
+    name,
+    preset,
+  });
 }
 
 async function startCapture(message) {
   createAudioEngine();
   const tabId = message.tab.id;
 
-  if (captures.has(tabId)) stopCapture(tabId);
+  if (captures.has(tabId)) {
+    return { streaming: true, alreadyCapturing: true };
+  }
 
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: {
@@ -133,7 +141,8 @@ async function startCapture(message) {
     }
   });
   await audioContext.resume();
-  sendFullRefresh();
+  await sendFullRefresh(tabId);
+  return { streaming: true };
 }
 
 function stopCapture(tabId) {
@@ -145,15 +154,17 @@ function stopCapture(tabId) {
   if (captures.size === 0) audioContext?.suspend();
 }
 
-async function currentTabStatus() {
-  const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
+function currentTabStatus(activeTabId = lastActiveTabId) {
+  lastActiveTabId = activeTabId;
+  const streaming = activeTabId != null && captures.has(activeTabId);
   notifyPopup({
     type: "sendCurrentTabStatus",
-    streaming: Boolean(tabs[0] && captures.has(tabs[0].id)),
+    streaming,
   });
+  return { streaming };
 }
 
-async function sendFullRefresh() {
+async function sendFullRefresh(activeTabId = lastActiveTabId) {
   createAudioEngine();
   notifyPopup({
     type: "sendWorkspaceStatus",
@@ -168,36 +179,28 @@ async function sendFullRefresh() {
   });
   notifyPopup({ type: "sendSampleRate", Fs: audioContext.sampleRate });
   notifyPopup({ type: "sendPresets", presets: await getPresets() });
-  await currentTabStatus();
+  return currentTabStatus(activeTabId);
 }
 
 async function handleMessage(message) {
   switch (message.type) {
     case "startCapture":
-      await startCapture(message);
-      break;
-    case "eqTab": {
-      if (!message.on) {
-        const tabs = await chrome.tabs.query({
-          active: true,
-          currentWindow: true,
-        });
-        if (tabs[0]) stopCapture(tabs[0].id);
-        await sendFullRefresh();
-      }
-      break;
-    }
+      return startCapture(message);
+    case "stopCapture":
+      stopCapture(message.tabId);
+      await sendFullRefresh(message.tabId);
+      return { streaming: false };
+    case "getCaptureStatus":
+      return { streaming: captures.has(message.tabId) };
     case "disconnectTab":
       stopCapture(message.tab.id);
       await sendFullRefresh();
       break;
     case "getCurrentTabStatus":
-      await currentTabStatus();
-      break;
+      return currentTabStatus(message.activeTabId);
     case "getWorkspaceStatus":
     case "getFullRefresh":
-      await sendFullRefresh();
-      break;
+      return sendFullRefresh(message.activeTabId);
     case "modifyFilter":
       modifyFilter(message);
       break;
@@ -260,7 +263,10 @@ async function handleMessage(message) {
       await sendFullRefresh();
       break;
     case "deletePreset":
-      await chrome.storage.sync.remove(`${PRESET_PREFIX}${message.preset}`);
+      await sendStorageMessage({
+        type: "storageDeletePreset",
+        name: message.preset,
+      });
       await sendFullRefresh();
       break;
     case "importPresets":

@@ -3,7 +3,7 @@
   "name": "LakoTone EQ — Parametric Equalizer",
   "short_name": "LakoTone EQ",
   "description": "Privacy-friendly parametric equalizer with live spectrum, per-tab audio control, and reusable presets.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "minimum_chrome_version": "116",
   "author": "LakoMoor",
   "background": {

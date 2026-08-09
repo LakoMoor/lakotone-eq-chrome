@@ -63,8 +63,8 @@ The upload-ready archive is written to `release/lakotone-eq-<version>.zip`. The 
 Keep the versions in `package.json` and `src/manifest.json` identical, commit the change to `main`, then create and push a matching tag:
 
 ```bash
-git tag -a v1.0.0 -m "LakoTone EQ v1.0.0"
-git push origin v1.0.0
+git tag -a v1.0.1 -m "LakoTone EQ v1.0.1"
+git push origin v1.0.1
 ```
 
 The GitHub Actions workflow builds the extension, validates all three version values, and publishes `lakotone-eq-<version>.zip` in a GitHub Release with automatically generated release notes. A mismatched tag fails before any release is created.
