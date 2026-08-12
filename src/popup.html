@@ -32,6 +32,10 @@
         <label for="tab-2">How it works</label>
         <input id="tab-3" type="radio" name="tab-group" />
         <label for="tab-3">Active tabs</label>
+        <input id="tab-4" type="radio" name="tab-group" />
+        <label for="tab-4">Settings</label>
+        <input id="tab-5" type="radio" name="tab-group" disabled />
+        <label id="mlTrainingTabLabel" for="tab-5" hidden>ML Training</label>
 
         <div id="eqDiv">
           <div id="eqOptionsDiv">
@@ -39,8 +43,8 @@
               <span>Spectrum</span>
             </button>
           </div>
-          <svg id="gainSvg" width="28" height="260" aria-label="Master gain"></svg>
-          <svg id="eqSvg" width="540" height="260" aria-label="Frequency response"></svg>
+          <svg id="gainSvg" width="58" height="230" aria-label="Master gain"></svg>
+          <svg id="eqSvg" width="520" height="230" aria-label="Frequency response"></svg>
         </div>
 
         <div id="guideDiv">
@@ -75,6 +79,53 @@
           </div>
           <div id="eqTabList"></div>
         </div>
+
+        <div id="settingsDiv">
+          <div class="experimental-heading">
+            <div>
+              <span class="eyebrow">EXPERIMENTAL · ON-DEVICE MODEL</span>
+              <h2>Smart Tune</h2>
+            </div>
+            <span class="experimental-badge">LABS</span>
+          </div>
+          <p class="settings-copy">
+            Enables a fast live on-device model that continuously adapts the EQ to
+            the active tab. Start and stop it from the Equalizer page.
+          </p>
+          <label class="setting-toggle" for="smartTuneEnabled">
+            <input id="smartTuneEnabled" type="checkbox" />
+            <span>
+              <strong>Enable experimental Smart Tune</strong>
+              <small>Adds the Live Tune button. No audio is recorded, uploaded, or retained.</small>
+            </span>
+          </label>
+          <label class="setting-toggle compact-setting" for="autoStartSettingsCheckbox">
+            <input id="autoStartSettingsCheckbox" type="checkbox" />
+            <span><strong>Automatically equalize the active tab when LakoTone EQ opens</strong></span>
+          </label>
+        </div>
+
+        <div id="mlTrainingDiv">
+          <div class="training-heading">
+            <div>
+              <span class="eyebrow">PERSONAL · LOCAL ONLY</span>
+              <h2>Teach your sound</h2>
+            </div>
+            <strong id="mlTrainingCount">0 / 6 examples</strong>
+          </div>
+          <ol class="training-steps">
+            <li>Equalize a tab and stop Live Tune.</li>
+            <li>Play a familiar song, then adjust EQ and Master until it sounds right.</li>
+            <li>While the music is playing, save an example. Repeat with different songs and volumes.</li>
+            <li>After at least 6 examples, train the personal model.</li>
+          </ol>
+          <div class="training-actions">
+            <button id="captureMlExampleButton" class="accent-button">Save listening example</button>
+            <button id="trainPersonalModelButton">Train personal model</button>
+            <button id="resetPersonalModelButton" class="danger-subtle">Reset training</button>
+          </div>
+          <p id="mlTrainingStatus" class="training-status">Your audio is never stored. Only spectrum features and EQ preferences stay in this browser.</p>
+        </div>
       </section>
 
       <section class="control-card" aria-label="Presets">
@@ -84,6 +135,7 @@
             <h2>Presets</h2>
           </div>
           <div id="presetDiv">
+            <button id="liveSmartTuneButton" class="live-tune-button" hidden>Start Live Tune</button>
             <button id="bassBoostButton" class="accent-button">Bass boost</button>
             <span id="userPresetSpan"></span>
           </div>
@@ -101,18 +153,23 @@
       </section>
 
       <div id="eqThisTabDiv">
-        <p class="capture-disclosure">
+        <div class="capture-disclosure">
+          <p>
           <strong>Before audio capture:</strong>
-          Clicking below lets LakoTone EQ read this tab's title and URL and
-          capture its audio for local equalization. Audio stays on your device
-          and is never recorded or sent to the developer.
+          Clicking below grants access to this tab's title, URL, and audio for
+          on-device equalization. Nothing is recorded or sent to the developer.
           <a
             href="https://lakomoor.github.io/lakotone-eq-chrome/privacy-policy.html"
             target="_blank"
             rel="noopener noreferrer"
           >Privacy policy</a>
-        </p>
-        <button id="eqTabButton" class="primary-button">Equalize current tab</button>
+          </p>
+          <label class="auto-start-option" for="autoStartCheckbox">
+            <input id="autoStartCheckbox" type="checkbox" checked />
+            Automatically equalize the active tab when I open LakoTone EQ
+          </label>
+        </div>
+        <button id="eqTabButton" class="primary-button">Allow &amp; equalize current tab</button>
       </div>
 
       <div id="requiresProDiv" role="status" aria-live="polite"></div>

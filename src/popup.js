@@ -8,10 +8,14 @@
  * the bundled Snap.svg dependency.
  */
 
-const GRAPH_WIDTH = 540;
-const GRAPH_HEIGHT = 260;
-const GAIN_GRAPH_WIDTH = 28;
-const GRAPH_VERTICAL_PADDING = 6;
+const GRAPH_WIDTH = 520;
+const GRAPH_HEIGHT = 230;
+const GAIN_GRAPH_WIDTH = 58;
+const GAIN_RAIL_X = 38;
+const GRAPH_TOP_PADDING = 8;
+const GRAPH_BOTTOM_PADDING = 27;
+const GRAPH_PLOT_BOTTOM = GRAPH_HEIGHT - GRAPH_BOTTOM_PADDING;
+const FREQUENCY_LABEL_Y = GRAPH_HEIGHT - 7;
 const FILTER_HANDLE_RADIUS = 4;
 const MIN_FILTER_GAIN_DB = -30;
 const MAX_FILTER_GAIN_DB = 30;
@@ -25,6 +29,10 @@ const DEFAULT_Q = 0.7071;
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 const VISUALIZER_STORAGE_KEY = "SHOW_VISUALIZER";
 const LAST_TAB_STORAGE_KEY = "last-tab";
+const AUTO_START_STORAGE_KEY = "AUTO_START_AFTER_CONSENT";
+const CAPTURE_CONSENT_STORAGE_KEY = "CAPTURE_CONSENT_VERSION";
+const CAPTURE_CONSENT_VERSION = "1";
+const SMART_TUNE_ENABLED_STORAGE_KEY = "EXPERIMENTAL_SMART_TUNE";
 
 const COLORS = {
   background: "#0B0F14",
@@ -46,6 +54,7 @@ let visualizerFrame = null;
 let activeDrag = null;
 let responseAudioContext = null;
 let responseAudioContextSampleRate = 0;
+let liveSmartTuneActive = false;
 
 document.addEventListener("DOMContentLoaded", () => void initializePopup());
 chrome.runtime.onMessage.addListener(handleRuntimeMessage);
@@ -53,14 +62,18 @@ chrome.runtime.onMessage.addListener(handleRuntimeMessage);
 async function initializePopup() {
   cacheElements();
   bindInterfaceEvents();
-  restoreSelectedSection();
   updateVisualizerButton();
+  restoreSmartTuneSettings();
+  restoreSelectedSection();
 
   await sendMessage({ type: "onPopupOpen" });
   const status = await sendMessage({ type: "getFullRefresh" });
+  await refreshMlTrainingStatus();
 
-  // A new capture is always user initiated through the prominent button.
-  // Reopening the popup only restores the current processing state.
+  updateConsentInterface();
+  if (hasCaptureConsent() && autoStartIsEnabled() && !status?.streaming) {
+    await startEqualizingCurrentTab();
+  }
 }
 
 function cacheElements() {
@@ -73,6 +86,18 @@ function cacheElements() {
   elements.importFile = document.getElementById("importPresetsFile");
   elements.visualizerButton = document.getElementById("vizButton");
   elements.notification = document.getElementById("requiresProDiv");
+  elements.autoStartCheckbox = document.getElementById("autoStartCheckbox");
+  elements.autoStartSettingsCheckbox = document.getElementById("autoStartSettingsCheckbox");
+  elements.captureDisclosure = document.querySelector(".capture-disclosure");
+  elements.smartTuneEnabled = document.getElementById("smartTuneEnabled");
+  elements.liveSmartTuneButton = document.getElementById("liveSmartTuneButton");
+  elements.mlTrainingTab = document.getElementById("tab-5");
+  elements.mlTrainingTabLabel = document.getElementById("mlTrainingTabLabel");
+  elements.mlTrainingCount = document.getElementById("mlTrainingCount");
+  elements.mlTrainingStatus = document.getElementById("mlTrainingStatus");
+  elements.captureMlExampleButton = document.getElementById("captureMlExampleButton");
+  elements.trainPersonalModelButton = document.getElementById("trainPersonalModelButton");
+  elements.resetPersonalModelButton = document.getElementById("resetPersonalModelButton");
 }
 
 function bindInterfaceEvents() {
@@ -113,13 +138,39 @@ function bindInterfaceEvents() {
     if (currentTabIsStreaming) {
       sendMessage({ type: "eqTab", on: false });
     } else {
+      localStorage.setItem(CAPTURE_CONSENT_STORAGE_KEY, CAPTURE_CONSENT_VERSION);
+      localStorage.setItem(
+        AUTO_START_STORAGE_KEY,
+        String(elements.autoStartCheckbox.checked),
+      );
+      updateConsentInterface();
       startEqualizingCurrentTab();
     }
   });
+  elements.autoStartCheckbox.addEventListener("change", () => {
+    setAutoStartPreference(elements.autoStartCheckbox.checked);
+  });
+  elements.autoStartSettingsCheckbox.addEventListener("change", () => {
+    setAutoStartPreference(elements.autoStartSettingsCheckbox.checked);
+  });
+  elements.smartTuneEnabled.addEventListener("change", () => {
+    const enabled = elements.smartTuneEnabled.checked;
+    localStorage.setItem(
+      SMART_TUNE_ENABLED_STORAGE_KEY,
+      String(enabled),
+    );
+    sendMessage({ type: "setSmartTuneEnabled", enabled });
+    updateSmartTuneAvailability();
+  });
+  elements.liveSmartTuneButton.addEventListener("click", toggleLiveSmartTune);
+  elements.captureMlExampleButton.addEventListener("click", captureMlTrainingExample);
+  elements.trainPersonalModelButton.addEventListener("click", trainPersonalModel);
+  elements.resetPersonalModelButton.addEventListener("click", resetPersonalModel);
 
   for (const radio of document.querySelectorAll('input[name="tab-group"]')) {
     radio.addEventListener("change", () => {
       if (radio.checked) localStorage.setItem(LAST_TAB_STORAGE_KEY, radio.id);
+      updateSmartTuneAvailability();
     });
   }
 
@@ -151,6 +202,10 @@ function handleRuntimeMessage(message) {
     case "sendPresets":
       renderPresetButtons(message.presets || {});
       break;
+    case "sendLiveSmartTuneStatus":
+      updateLiveSmartTuneStatus(Boolean(message.active));
+      if (message.error) showNotification(message.error);
+      break;
     case "captureError":
       showNotification(message.message || "This tab cannot be captured.");
       updateCurrentTabButton(false);
@@ -174,7 +229,115 @@ function updateCurrentTabButton(isStreaming) {
   currentTabIsStreaming = isStreaming;
   elements.currentTabButton.textContent = isStreaming
     ? "Stop equalizing this tab"
-    : "Equalize current tab";
+    : hasCaptureConsent()
+      ? "Equalize current tab"
+      : "Allow & equalize current tab";
+  updateSmartTuneAvailability();
+}
+
+function restoreSmartTuneSettings() {
+  elements.smartTuneEnabled.checked =
+    localStorage.getItem(SMART_TUNE_ENABLED_STORAGE_KEY) === "true";
+  updateSmartTuneAvailability();
+}
+
+function updateSmartTuneAvailability() {
+  if (!elements.liveSmartTuneButton) return;
+  const enabled = elements.smartTuneEnabled.checked;
+  const equalizerPageIsOpen = document.getElementById("tab-1").checked;
+  elements.mlTrainingTab.disabled = !enabled;
+  elements.mlTrainingTabLabel.hidden = !enabled;
+  if (!enabled && elements.mlTrainingTab.checked) document.getElementById("tab-1").click();
+  elements.liveSmartTuneButton.hidden = !enabled || !equalizerPageIsOpen;
+  elements.liveSmartTuneButton.disabled = !currentTabIsStreaming;
+  elements.captureMlExampleButton.disabled = !enabled || !currentTabIsStreaming || liveSmartTuneActive;
+}
+
+async function toggleLiveSmartTune() {
+  if (elements.liveSmartTuneButton.disabled) return;
+  elements.liveSmartTuneButton.disabled = true;
+  const response = await sendMessage({
+    type: "toggleLiveSmartTune",
+    on: !liveSmartTuneActive,
+  });
+  if (response?.error) {
+    showNotification(response.error);
+    updateSmartTuneAvailability();
+  } else {
+    updateLiveSmartTuneStatus(Boolean(response?.active));
+  }
+}
+
+function updateLiveSmartTuneStatus(active) {
+  liveSmartTuneActive = active;
+  elements.liveSmartTuneButton.textContent = active
+    ? "Stop Live Tune"
+    : "Start Live Tune";
+  elements.liveSmartTuneButton.classList.toggle("running", active);
+  elements.liveSmartTuneButton.disabled = !currentTabIsStreaming;
+  updateSmartTuneAvailability();
+}
+
+async function refreshMlTrainingStatus(status = null) {
+  status ||= await sendMessage({ type: "getMlTrainingStatus" });
+  if (!status || status.error) return;
+  const count = Number(status.exampleCount) || 0;
+  elements.mlTrainingCount.textContent = `${count} / 6 examples`;
+  elements.trainPersonalModelButton.disabled = count < 6;
+  elements.mlTrainingStatus.classList.toggle("ready", Boolean(status.trained));
+  elements.mlTrainingStatus.textContent = status.trained
+    ? `Personal model ready · trained from ${count} local examples. Master is learned as one stable preference.`
+    : count >= 6
+      ? "Enough examples collected. Train the personal model now."
+      : "Audio is never stored. Play music and collect examples from different songs and volume levels.";
+}
+
+async function captureMlTrainingExample() {
+  elements.captureMlExampleButton.disabled = true;
+  elements.mlTrainingStatus.textContent = "Listening for 0.6 seconds… keep the music playing.";
+  const response = await sendMessage({ type: "captureMlTrainingExample" });
+  if (response?.error) showNotification(response.error);
+  else await refreshMlTrainingStatus(response);
+  updateSmartTuneAvailability();
+}
+
+async function trainPersonalModel() {
+  elements.trainPersonalModelButton.disabled = true;
+  elements.mlTrainingStatus.textContent = "Training locally…";
+  const response = await sendMessage({ type: "trainPersonalMlModel" });
+  if (response?.error) showNotification(response.error);
+  else await refreshMlTrainingStatus(response);
+}
+
+async function resetPersonalModel() {
+  const response = await sendMessage({ type: "resetPersonalMlModel" });
+  if (response?.error) showNotification(response.error);
+  else await refreshMlTrainingStatus(response);
+}
+
+function hasCaptureConsent() {
+  return localStorage.getItem(CAPTURE_CONSENT_STORAGE_KEY) === CAPTURE_CONSENT_VERSION;
+}
+
+function autoStartIsEnabled() {
+  return localStorage.getItem(AUTO_START_STORAGE_KEY) !== "false";
+}
+
+function updateConsentInterface() {
+  const autoStartEnabled = autoStartIsEnabled();
+  elements.autoStartCheckbox.checked = autoStartEnabled;
+  elements.autoStartSettingsCheckbox.checked = autoStartEnabled;
+  elements.captureDisclosure.classList.toggle(
+    "consent-complete",
+    hasCaptureConsent(),
+  );
+  updateCurrentTabButton(currentTabIsStreaming);
+}
+
+function setAutoStartPreference(enabled) {
+  localStorage.setItem(AUTO_START_STORAGE_KEY, String(enabled));
+  elements.autoStartCheckbox.checked = enabled;
+  elements.autoStartSettingsCheckbox.checked = enabled;
 }
 
 function startEqualizingCurrentTab() {
@@ -227,21 +390,20 @@ function drawFrequencyGrid() {
       width: GRAPH_WIDTH,
       height: GRAPH_HEIGHT,
       fill: COLORS.background,
-      stroke: COLORS.grid,
     }),
   );
 
   for (let frequency = 5; frequency < MAX_GRAPH_FREQUENCY; frequency *= 2) {
     const x = frequencyToGraphX(frequency);
-    appendLine(elements.equalizerSvg, x, 0, x, 15, 1);
-    appendLine(elements.equalizerSvg, x, GRAPH_HEIGHT, x, GRAPH_HEIGHT - 15, 1);
+    appendLine(elements.equalizerSvg, x, 0, x, 11, 1);
+    appendLine(elements.equalizerSvg, x, GRAPH_PLOT_BOTTOM, x, GRAPH_PLOT_BOTTOM + 6, 0.7);
     appendLine(elements.equalizerSvg, x, GRAPH_HEIGHT / 2 - 10, x, GRAPH_HEIGHT / 2 + 10, 0.25);
     if (frequency >= 20) {
       const textAnchor = x > GRAPH_WIDTH - 35 ? "end" : "middle";
       appendText(
         elements.equalizerSvg,
         x,
-        GRAPH_HEIGHT - 8,
+        FREQUENCY_LABEL_Y,
         String(Math.round(frequency)),
         { "text-anchor": textAnchor, "dominant-baseline": "auto" },
       );
@@ -251,10 +413,11 @@ function drawFrequencyGrid() {
   for (let gain = MIN_FILTER_GAIN_DB; gain <= MAX_FILTER_GAIN_DB; gain += 5) {
     const y = gainDbToGraphY(gain);
     appendLine(elements.equalizerSvg, 0, y, 5, y, gain === 0 ? 0.8 : 0.35);
-    if (gain % 10 === 0) {
-      const labelY = clamp(y, 9, GRAPH_HEIGHT - 9);
-      appendText(elements.equalizerSvg, 7, labelY, `${gain}`, {
+    if (gain === MIN_FILTER_GAIN_DB || gain === 0 || gain === MAX_FILTER_GAIN_DB) {
+      const labelY = clamp(y, GRAPH_TOP_PADDING, GRAPH_PLOT_BOTTOM);
+      appendText(elements.equalizerSvg, 7, labelY, gain > 0 ? `+${gain}` : `${gain}`, {
         "dominant-baseline": "middle",
+        "font-size": 8,
       });
     }
   }
@@ -289,24 +452,26 @@ function appendText(svg, x, y, value, extraAttributes = {}) {
 function drawMasterGainControl() {
   appendLine(
     elements.gainSvg,
-    GAIN_GRAPH_WIDTH / 2,
+    GAIN_RAIL_X,
     displayGainDbToY(MIN_DISPLAY_GAIN_DB),
-    GAIN_GRAPH_WIDTH / 2,
+    GAIN_RAIL_X,
     displayGainDbToY(MAX_DISPLAY_GAIN_DB),
     0.5,
   );
-  appendLine(
-    elements.gainSvg,
-    GAIN_GRAPH_WIDTH / 2 - 5,
-    displayGainDbToY(0),
-    GAIN_GRAPH_WIDTH / 2 + 5,
-    displayGainDbToY(0),
-    1,
-  );
+
+  for (let gain = MIN_DISPLAY_GAIN_DB; gain <= MAX_DISPLAY_GAIN_DB; gain += 10) {
+    const y = displayGainDbToY(gain);
+    appendLine(elements.gainSvg, GAIN_RAIL_X - 4, y, GAIN_RAIL_X + 4, y, gain === 0 ? 1 : 0.65);
+    appendText(elements.gainSvg, GAIN_RAIL_X - 9, y, gain > 0 ? `+${gain}` : String(gain), {
+      "dominant-baseline": "middle",
+      "text-anchor": "end",
+      "font-size": 8,
+    });
+  }
 
   const line = createSvgElement("line", {
-    x1: 0,
-    x2: GAIN_GRAPH_WIDTH,
+    x1: GAIN_RAIL_X - 9,
+    x2: GAIN_RAIL_X + 9,
     y1: displayGainDbToY(linearGainToDisplayDb(masterGain)),
     y2: displayGainDbToY(linearGainToDisplayDb(masterGain)),
     stroke: COLORS.grid,
@@ -318,17 +483,18 @@ function drawMasterGainControl() {
   });
   elements.gainSvg.append(line);
 
-  const label = appendText(
+  appendText(
     elements.gainSvg,
-    GAIN_GRAPH_WIDTH / 2,
-    42,
-    "GAIN",
+    GAIN_RAIL_X,
+    FREQUENCY_LABEL_Y,
+    "MASTER",
     {
       "text-anchor": "middle",
-      transform: `rotate(-90 ${GAIN_GRAPH_WIDTH / 2} 42)`,
+      "font-size": 8,
+      "font-weight": 700,
+      "letter-spacing": 0.7,
     },
   );
-  return label;
 }
 
 function drawFilterHandle(filter, index) {
@@ -638,8 +804,8 @@ function drawSpectrum(values) {
     points.push(
       `${frequencyToGraphX(frequency)},${clamp(
         GRAPH_HEIGHT * (1 - normalizedLevel),
-        GRAPH_VERTICAL_PADDING,
-        GRAPH_HEIGHT - GRAPH_VERTICAL_PADDING,
+        GRAPH_TOP_PADDING,
+        GRAPH_PLOT_BOTTOM,
       )}`,
     );
   }
@@ -685,19 +851,19 @@ function graphXToFrequency(x) {
 
 function gainDbToGraphY(gainDb) {
   const range = MAX_FILTER_GAIN_DB - MIN_FILTER_GAIN_DB;
-  const drawableHeight = GRAPH_HEIGHT - GRAPH_VERTICAL_PADDING * 2;
+  const drawableHeight = GRAPH_PLOT_BOTTOM - GRAPH_TOP_PADDING;
   const normalizedGain =
     (clamp(gainDb, MIN_FILTER_GAIN_DB, MAX_FILTER_GAIN_DB) -
       MIN_FILTER_GAIN_DB) /
     range;
-  return GRAPH_VERTICAL_PADDING + drawableHeight * (1 - normalizedGain);
+  return GRAPH_TOP_PADDING + drawableHeight * (1 - normalizedGain);
 }
 
 function graphYToGainDb(y) {
   const range = MAX_FILTER_GAIN_DB - MIN_FILTER_GAIN_DB;
-  const drawableHeight = GRAPH_HEIGHT - GRAPH_VERTICAL_PADDING * 2;
+  const drawableHeight = GRAPH_PLOT_BOTTOM - GRAPH_TOP_PADDING;
   const normalizedY = clamp(
-    (y - GRAPH_VERTICAL_PADDING) / drawableHeight,
+    (y - GRAPH_TOP_PADDING) / drawableHeight,
     0,
     1,
   );
@@ -706,19 +872,19 @@ function graphYToGainDb(y) {
 
 function displayGainDbToY(gainDb) {
   const range = MAX_DISPLAY_GAIN_DB - MIN_DISPLAY_GAIN_DB;
-  const drawableHeight = GRAPH_HEIGHT - GRAPH_VERTICAL_PADDING * 2;
+  const drawableHeight = GRAPH_PLOT_BOTTOM - GRAPH_TOP_PADDING;
   const normalizedGain =
     (clamp(gainDb, MIN_DISPLAY_GAIN_DB, MAX_DISPLAY_GAIN_DB) -
       MIN_DISPLAY_GAIN_DB) /
     range;
-  return GRAPH_VERTICAL_PADDING + drawableHeight * (1 - normalizedGain);
+  return GRAPH_TOP_PADDING + drawableHeight * (1 - normalizedGain);
 }
 
 function yToDisplayGainDb(y) {
   const range = MAX_DISPLAY_GAIN_DB - MIN_DISPLAY_GAIN_DB;
-  const drawableHeight = GRAPH_HEIGHT - GRAPH_VERTICAL_PADDING * 2;
+  const drawableHeight = GRAPH_PLOT_BOTTOM - GRAPH_TOP_PADDING;
   const normalizedY = clamp(
-    (y - GRAPH_VERTICAL_PADDING) / drawableHeight,
+    (y - GRAPH_TOP_PADDING) / drawableHeight,
     0,
     1,
   );
@@ -726,11 +892,11 @@ function yToDisplayGainDb(y) {
 }
 
 function displayDbToLinearGain(gainDb) {
-  return Math.pow(10, gainDb / 10);
+  return Math.pow(10, gainDb / 20);
 }
 
 function linearGainToDisplayDb(gain) {
-  return 10 * Math.log10(Math.max(gain, 1e-6));
+  return 20 * Math.log10(Math.max(gain, 1e-6));
 }
 
 function clamp(value, minimum, maximum) {

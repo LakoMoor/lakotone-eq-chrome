@@ -21,13 +21,16 @@ vm.runInNewContext(
   `${popupCode}\n;globalThis.__graphTest = {
     GRAPH_WIDTH,
     GRAPH_HEIGHT,
-    GRAPH_VERTICAL_PADDING,
+    GRAPH_TOP_PADDING,
+    GRAPH_PLOT_BOTTOM,
     frequencyToGraphX,
     graphXToFrequency,
     gainDbToGraphY,
     graphYToGainDb,
     displayGainDbToY,
     yToDisplayGainDb,
+    displayDbToLinearGain,
+    linearGainToDisplayDb,
   };`,
   context,
 );
@@ -39,15 +42,15 @@ const nearlyEqual = (actual, expected, epsilon = 1e-8) =>
     `Expected ${actual} to be within ${epsilon} of ${expected}`,
   );
 
-assert.equal(graph.gainDbToGraphY(30), graph.GRAPH_VERTICAL_PADDING);
+assert.equal(graph.gainDbToGraphY(30), graph.GRAPH_TOP_PADDING);
 assert.equal(
   graph.gainDbToGraphY(-30),
-  graph.GRAPH_HEIGHT - graph.GRAPH_VERTICAL_PADDING,
+  graph.GRAPH_PLOT_BOTTOM,
 );
-assert.equal(graph.gainDbToGraphY(999), graph.GRAPH_VERTICAL_PADDING);
+assert.equal(graph.gainDbToGraphY(999), graph.GRAPH_TOP_PADDING);
 assert.equal(
   graph.gainDbToGraphY(-999),
-  graph.GRAPH_HEIGHT - graph.GRAPH_VERTICAL_PADDING,
+  graph.GRAPH_PLOT_BOTTOM,
 );
 
 for (const gain of [-30, -10, 0, 10, 30]) {
@@ -56,6 +59,7 @@ for (const gain of [-30, -10, 0, 10, 30]) {
 
 for (const gain of [-30, -10, 0, 10]) {
   nearlyEqual(graph.yToDisplayGainDb(graph.displayGainDbToY(gain)), gain);
+  nearlyEqual(graph.linearGainToDisplayDb(graph.displayDbToLinearGain(gain)), gain);
 }
 
 for (const frequency of [5, 20, 80, 640, 20480, 22050]) {

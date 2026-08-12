@@ -19,10 +19,15 @@ Features:
 - custom presets with JSON import and export;
 - control of multiple processed tabs;
 - local audio processing with no analytics.
+- optional experimental Smart Tune with a fully on-device spectral model.
 
 LakoTone EQ processes audio on your device. It does not upload audio, browsing history, or presets to an external server.
 
 Privacy disclosure: audio capture begins only after the user presses **Equalize current tab**. To provide this feature, LakoTone EQ reads the selected tab's title and URL and captures its audio stream. Tab information and audio are used only for local equalization and active-tab controls; audio is not recorded, and none of this data is sent to the developer. Presets are stored in Chrome extension storage and may be synchronized by Chrome when the user has enabled Chrome Sync.
+
+Experimental Smart Tune is disabled by default. Enabling it in Settings reveals a **Start Live Tune** button on the Equalizer page. When started, a small neural network trained offline on 16,000 deterministic procedural audio mixtures analyses spectrum, RMS, peaks, and crest factor locally in short 0.6-second windows. It applies small content-aware corrections around a stable speaker-reference EQ curve without changing the user's master-volume setting. A separate 2,000-mixture validation set, a 28 Hz subsonic filter, and a zero-release soft clipper help keep its output predictable and reduce hard digital clipping without compressor pumping. Audio and measurements are not recorded, retained, uploaded, or used for model training.
+
+When the experiment is enabled, an optional **ML Training** tab lets users teach a personal sound preference from at least six listening examples. Each example contains numerical spectrum features plus the chosen EQ and master settings—never recorded audio. Training and storage remain entirely on the device, and Reset training deletes both examples and the personal model.
 
 Privacy policy: `https://lakomoor.github.io/lakotone-eq-chrome/privacy-policy.html`
 

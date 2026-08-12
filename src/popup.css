@@ -21,7 +21,7 @@
 }
 
 html {
-  min-height: 520px;
+  min-height: 500px;
   background: var(--bg);
 }
 
@@ -29,8 +29,8 @@ body {
   width: 648px;
   min-width: 648px;
   margin: 0;
-  padding: 14px;
-  overflow-x: hidden;
+  padding: 10px;
+  overflow: hidden;
   background:
     radial-gradient(circle at 12% -10%, rgba(94, 234, 212, 0.08), transparent 32%),
     var(--bg);
@@ -86,7 +86,7 @@ a:hover {
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  margin-bottom: 10px;
+  margin-bottom: 7px;
 }
 
 .brand {
@@ -96,9 +96,9 @@ a:hover {
 }
 
 .brand-mark {
-  width: 36px;
-  height: 36px;
-  padding: 6px;
+  width: 32px;
+  height: 32px;
+  padding: 5px;
   border: 1px solid rgba(94, 234, 212, 0.35);
   border-radius: 10px;
   background: rgba(94, 234, 212, 0.08);
@@ -164,8 +164,8 @@ h1 span {
 
 #mainDiv {
   position: relative;
-  height: 310px;
-  padding: 8px;
+  height: 274px;
+  padding: 7px;
 }
 
 #mainDiv > input {
@@ -181,7 +181,7 @@ h1 span {
   z-index: 5;
   display: inline-flex;
   align-items: center;
-  height: 27px;
+  height: 25px;
   margin-right: 4px;
   padding: 0 9px;
   border-radius: 7px;
@@ -203,11 +203,11 @@ h1 span {
 
 #mainDiv > div {
   position: absolute;
-  top: 40px;
-  left: 8px;
+  top: 36px;
+  left: 7px;
   z-index: -1;
-  width: 602px;
-  height: 260px;
+  width: 612px;
+  height: 230px;
   opacity: 0;
   pointer-events: none;
   transition: opacity 120ms linear;
@@ -215,7 +215,9 @@ h1 span {
 
 #mainDiv input#tab-1:checked ~ #eqDiv,
 #mainDiv input#tab-2:checked ~ #guideDiv,
-#mainDiv input#tab-3:checked ~ #tabsDiv {
+#mainDiv input#tab-3:checked ~ #tabsDiv,
+#mainDiv input#tab-4:checked ~ #settingsDiv,
+#mainDiv input#tab-5:checked ~ #mlTrainingDiv {
   z-index: 2;
   opacity: 1;
   pointer-events: auto;
@@ -223,8 +225,8 @@ h1 span {
 
 #eqDiv {
   display: grid;
-  grid-template-columns: 34px 28px 540px;
-  grid-template-rows: 260px;
+  grid-template-columns: 34px 58px 520px;
+  grid-template-rows: 230px;
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 9px;
@@ -245,6 +247,11 @@ h1 span {
 #gainSvg {
   grid-column: 2;
   grid-row: 1;
+  border-right: 1px solid var(--border);
+}
+
+#mlTrainingTabLabel[hidden] {
+  display: none;
 }
 
 #eqSvg {
@@ -343,8 +350,8 @@ h1 span {
 }
 
 .control-card {
-  margin-top: 8px;
-  padding: 10px;
+  margin-top: 7px;
+  padding: 8px 9px;
 }
 
 .section-heading {
@@ -352,7 +359,7 @@ h1 span {
   align-items: flex-end;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 .section-heading h2 {
@@ -414,21 +421,174 @@ h1 span {
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 5px;
+  margin-top: 7px;
+}
+
+#settingsDiv {
+  padding: 8px 12px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: #0b0f14;
+}
+
+#mlTrainingDiv {
+  padding: 10px 12px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: #0b0f14;
+}
+
+.training-heading,
+.training-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 7px;
+}
+
+.training-heading h2 {
+  margin: 1px 0 0;
+  font-size: 15px;
+}
+
+#mlTrainingCount {
+  color: var(--violet);
+  font-size: 10px;
+}
+
+.training-steps {
+  margin: 8px 0 9px;
+  padding-left: 19px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+.training-steps li + li {
+  margin-top: 3px;
+}
+
+.training-actions {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+.training-actions button {
+  min-height: 29px;
+}
+
+.danger-subtle {
+  color: #fda4af;
+}
+
+.training-status {
   margin-top: 8px;
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.training-status.ready {
+  color: var(--accent);
+}
+
+.experimental-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.experimental-heading h2 {
+  margin: 1px 0 0;
+  font-size: 15px;
+}
+
+.experimental-badge {
+  padding: 3px 7px;
+  border: 1px solid rgba(167, 139, 250, 0.5);
+  border-radius: 999px;
+  color: #c4b5fd;
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: 0.1em;
+}
+
+.settings-copy {
+  margin: 3px 0 6px;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.3;
+}
+
+.setting-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 7px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.setting-toggle input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: var(--violet);
+}
+
+.setting-toggle span {
+  display: flex;
+  flex-direction: column;
+}
+
+.setting-toggle small {
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.compact-setting {
+  margin-top: 3px;
+  padding: 3px 7px;
+  font-size: 10px;
+}
+
+.live-tune-button {
+  border-color: rgba(167, 139, 250, 0.55);
+  background: rgba(167, 139, 250, 0.1);
+  color: #c4b5fd;
+}
+
+.live-tune-button.running {
+  border-color: rgba(94, 234, 212, 0.65);
+  background: rgba(94, 234, 212, 0.14);
+  color: var(--accent);
+  box-shadow: 0 0 14px rgba(94, 234, 212, 0.14);
 }
 
 .capture-disclosure {
-  max-width: 620px;
+  width: 100%;
   margin: 0;
-  padding: 8px 10px;
+  padding: 6px 9px;
   border: 1px solid rgba(94, 234, 212, 0.32);
   border-radius: 8px;
   background: rgba(94, 234, 212, 0.07);
   color: #cbd5e1;
-  font-size: 12px;
-  line-height: 1.45;
+  font-size: 11px;
+  line-height: 1.35;
   text-align: left;
+}
+
+.capture-disclosure.consent-complete {
+  display: none;
+}
+
+.capture-disclosure p {
+  margin: 0;
 }
 
 .capture-disclosure strong {
@@ -437,6 +597,22 @@ h1 span {
 
 .capture-disclosure a {
   color: var(--accent);
+}
+
+.auto-start-option {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.auto-start-option input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--accent-strong);
 }
 
 .primary-button {
@@ -504,7 +680,7 @@ footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 8px;
+  margin-top: 6px;
   color: #65758b;
   font-size: 10px;
 }
