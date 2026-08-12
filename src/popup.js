@@ -59,12 +59,8 @@ async function initializePopup() {
   await sendMessage({ type: "onPopupOpen" });
   const status = await sendMessage({ type: "getFullRefresh" });
 
-  // Reopening the toolbar popup must not request a second stream for a tab
-  // that is already captured. Standalone mode only displays existing state.
-  const isStandalonePage = new URLSearchParams(location.search).has("full");
-  if (!status?.streaming && !isStandalonePage) {
-    await startEqualizingCurrentTab();
-  }
+  // A new capture is always user initiated through the prominent button.
+  // Reopening the popup only restores the current processing state.
 }
 
 function cacheElements() {

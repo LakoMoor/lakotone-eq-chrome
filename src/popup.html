@@ -46,8 +46,8 @@
         <div id="guideDiv">
           <h2>Shape the current tab</h2>
           <p>
-            Opening LakoTone EQ starts processing audio from the current tab.
-            Use the main button below to stop or resume processing.
+            Press Equalize current tab to start local audio capture and
+            processing. Use the same button to stop it.
           </p>
           <h3>Filters</h3>
           <p>
@@ -101,6 +101,17 @@
       </section>
 
       <div id="eqThisTabDiv">
+        <p class="capture-disclosure">
+          <strong>Before audio capture:</strong>
+          Clicking below lets LakoTone EQ read this tab's title and URL and
+          capture its audio for local equalization. Audio stays on your device
+          and is never recorded or sent to the developer.
+          <a
+            href="https://lakomoor.github.io/lakotone-eq-chrome/privacy-policy.html"
+            target="_blank"
+            rel="noopener noreferrer"
+          >Privacy policy</a>
+        </p>
         <button id="eqTabButton" class="primary-button">Equalize current tab</button>
       </div>
 
@@ -108,7 +119,14 @@
     </main>
 
     <footer>
-      <span>Source available · no analytics · audio stays on your device</span>
+      <span>
+        <a
+          href="https://github.com/LakoMoor/lakotone-eq-chrome"
+          target="_blank"
+          rel="noopener noreferrer"
+        >Source available</a>
+        · no analytics · audio stays on your device
+      </span>
       <a id="fullscreen-link" target="_blank" href="popup.html?full">Open full window</a>
     </footer>
   </body>

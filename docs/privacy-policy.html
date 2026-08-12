@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Privacy policy for the LakoTone EQ Chrome extension." />
+    <title>Privacy Policy — LakoTone EQ</title>
+    <style>
+      :root { color-scheme: dark; font-family: Inter, system-ui, sans-serif; background: #070a0f; color: #e7eef8; }
+      body { margin: 0; }
+      main { width: min(760px, calc(100% - 32px)); margin: 0 auto; padding: 48px 0 72px; }
+      h1 { margin: 0 0 8px; color: #5eead4; font-size: clamp(2rem, 7vw, 3rem); }
+      h2 { margin-top: 32px; color: #c4b5fd; }
+      p, li { line-height: 1.7; }
+      .meta { color: #93a4ba; }
+      .summary { margin: 28px 0; padding: 18px; border: 1px solid #2b3a4f; border-radius: 14px; background: #0d131c; }
+      a { color: #5eead4; }
+      code { color: #c4b5fd; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Privacy Policy</h1>
+      <p class="meta">LakoTone EQ — Parametric Equalizer<br />Effective date: August 12, 2026</p>
+      <div class="summary"><strong>Plain-language summary:</strong> LakoTone EQ processes the audio of a tab only after the user chooses to equalize that tab. Processing happens locally in Chrome. The extension does not record or upload audio, does not sell user data, and contains no analytics, advertising, tracking, or remote code.</div>
+      <h2>Data the extension handles</h2>
+      <ul>
+        <li><strong>Tab audio:</strong> the audio stream of a tab selected by the user for equalization.</li>
+        <li><strong>Tab information:</strong> the tab identifier, title, favicon URL, and URL needed to select a capturable tab and display or stop tabs currently being processed.</li>
+        <li><strong>Settings and presets:</strong> equalizer filter values, master gain, interface preferences, and user-created preset names and values.</li>
+        <li><strong>Imported or exported presets:</strong> JSON files selected or explicitly exported by the user.</li>
+      </ul>
+      <h2>How data is used</h2>
+      <p>Tab audio is used only to apply the user-selected equalizer and show the live spectrum. Tab information is used only to identify the selected tab, reject browser-internal pages that Chrome cannot capture, and show the list of tabs currently being processed. Settings and presets are used only to restore the user's sound configuration.</p>
+      <h2>Storage, retention, and deletion</h2>
+      <p>Audio is processed in memory and is not recorded or retained. Interface preferences are stored locally in the extension. Presets are stored through <code>chrome.storage.sync</code>; if Chrome Sync is enabled, Chrome may synchronize those preset values between the user's browsers under the user's Google account. LakoTone EQ and its developer do not operate a server that receives these values.</p>
+      <p>Users can delete individual presets in the extension. Uninstalling the extension or clearing its extension data removes local data. Synced data is also governed by the user's Chrome Sync settings.</p>
+      <h2>Sharing and transmission</h2>
+      <p>LakoTone EQ does not transmit audio, browsing activity, tab information, settings, or presets to the developer or to advertising, analytics, or data-broker services. The extension makes no developer-controlled external API calls. Chrome's optional synchronization of <code>chrome.storage.sync</code> data is provided and controlled by Google Chrome.</p>
+      <h2>Permissions</h2>
+      <ul>
+        <li><code>activeTab</code> and <code>tabs</code> identify the tab chosen by the user and display processed tabs.</li>
+        <li><code>tabCapture</code> captures audio from the chosen tab for local equalization.</li>
+        <li><code>offscreen</code> keeps the local Web Audio processing graph active while the popup is closed.</li>
+        <li><code>storage</code> saves settings and presets through Chrome's extension storage.</li>
+      </ul>
+      <h2>User choice</h2>
+      <p>Opening the extension does not start a new audio capture. The extension starts handling a tab's audio only after the user presses <strong>Equalize current tab</strong>. The user can stop processing at any time from the same button or from the Active tabs section.</p>
+      <h2>Children and sensitive data</h2>
+      <p>The extension is not directed to children and does not intentionally collect personally identifying, financial, health, authentication, or personal communication data.</p>
+      <h2>Changes and contact</h2>
+      <p>This policy will be updated when the extension's data practices change. Privacy questions can be submitted to the maintainer, LakoMoor, through the <a href="https://github.com/LakoMoor/lakotone-eq-chrome/issues">project issue tracker</a>. Please do not include private or sensitive information in a public issue.</p>
+    </main>
+  </body>
+</html>

@@ -22,6 +22,10 @@ Features:
 
 LakoTone EQ processes audio on your device. It does not upload audio, browsing history, or presets to an external server.
 
+Privacy disclosure: audio capture begins only after the user presses **Equalize current tab**. To provide this feature, LakoTone EQ reads the selected tab's title and URL and captures its audio stream. Tab information and audio are used only for local equalization and active-tab controls; audio is not recorded, and none of this data is sent to the developer. Presets are stored in Chrome extension storage and may be synchronized by Chrome when the user has enabled Chrome Sync.
+
+Privacy policy: `https://lakomoor.github.io/lakotone-eq-chrome/privacy-policy.html`
+
 Source-available project maintained by LakoMoor.
 
 ## Полное описание (Русский)
@@ -57,7 +61,8 @@ LakoTone EQ — открытый параметрический эквалайз
 - Suggested category: Fun / Entertainment
 - Primary language: English
 - Developer name: LakoMoor
-- Support/homepage: `https://github.com/LakoMoor/lakotone-eq` (publish the repository before adding this URL to the store)
+- Support/homepage: `https://github.com/LakoMoor/lakotone-eq-chrome`
+- Privacy policy: `https://lakomoor.github.io/lakotone-eq-chrome/privacy-policy.html`
 
 ## Suggested screenshot captions
 
