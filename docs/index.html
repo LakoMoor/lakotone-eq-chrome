@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="LakoTone EQ is an on-device parametric equalizer for Chrome tabs." />
+    <title>LakoTone EQ — Parametric Equalizer</title>
+    <style>
+      :root { color-scheme: dark; font-family: Inter, system-ui, sans-serif; background: #070a0f; color: #e7eef8; }
+      * { box-sizing: border-box; }
+      body { min-height: 100vh; margin: 0; background: radial-gradient(circle at 15% 0%, rgba(94,234,212,.12), transparent 34%), #070a0f; }
+      main { width: min(920px, calc(100% - 32px)); margin: 0 auto; padding: 72px 0; }
+      .mark { width: 64px; height: 64px; padding: 12px; border: 1px solid rgba(94,234,212,.4); border-radius: 18px; background: rgba(94,234,212,.08); fill: none; stroke: #5eead4; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+      h1 { margin: 22px 0 12px; font-size: clamp(2.6rem, 8vw, 5rem); line-height: .98; letter-spacing: -.055em; }
+      h1 span, a { color: #5eead4; }
+      .lead { max-width: 680px; color: #a8b7ca; font-size: clamp(1.1rem, 3vw, 1.35rem); line-height: 1.6; }
+      .features { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 40px 0; }
+      article { padding: 20px; border: 1px solid #29384c; border-radius: 14px; background: rgba(13,18,26,.88); }
+      article h2 { margin: 0 0 7px; color: #c4b5fd; font-size: 1rem; }
+      article p { margin: 0; color: #93a4ba; line-height: 1.55; }
+      nav { display: flex; flex-wrap: wrap; gap: 12px; }
+      nav a { padding: 10px 14px; border: 1px solid #34455c; border-radius: 10px; text-decoration: none; background: #121a24; }
+      footer { margin-top: 42px; color: #65758b; font-size: .9rem; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <svg class="mark" viewBox="0 0 48 48" aria-hidden="true"><path d="M7 28h6l4-13 6 23 6-28 5 18h7" /></svg>
+      <h1>LakoTone <span>EQ</span></h1>
+      <p class="lead">A visual parametric equalizer for audio playing in Chrome tabs. Shape eleven filters, inspect the live spectrum, save presets, and optionally personalize Smart Tune — all on your device.</p>
+      <section class="features" aria-label="Features">
+        <article><h2>Precise sound control</h2><p>Eleven adjustable filters, master gain, reusable presets, and per-tab processing.</p></article>
+        <article><h2>On-device Smart Tune</h2><p>Optional local analysis and personal training without recording or uploading audio.</p></article>
+        <article><h2>Private by design</h2><p>No advertising, analytics, tracking, account, or developer-controlled audio server.</p></article>
+      </section>
+      <nav aria-label="Project links">
+        <a href="https://github.com/LakoMoor/lakotone-eq-chrome">Source code</a>
+        <a href="privacy-policy.html">Privacy policy</a>
+        <a href="https://github.com/LakoMoor/lakotone-eq-chrome/issues">Support</a>
+        <a href="https://github.com/LakoMoor/lakotone-eq-chrome/releases/latest">Latest release</a>
+      </nav>
+      <footer>Maintained by LakoMoor.</footer>
+    </main>
+  </body>
+</html>
