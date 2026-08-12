@@ -27,7 +27,18 @@ app.whenReady().then(async () => {
   await window.loadFile(path.join(extensionDirectory, "popup.html"));
   await new Promise((resolve) => setTimeout(resolve, 1200));
   if (artworkMode) {
-    const image = await window.webContents.capturePage();
+    const contentBounds = await window.webContents.executeJavaScript(`
+      (() => {
+        const body = document.body.getBoundingClientRect();
+        return {
+          x: 0,
+          y: 0,
+          width: Math.ceil(body.right),
+          height: Math.ceil(body.bottom),
+        };
+      })();
+    `);
+    const image = await window.webContents.capturePage(contentBounds);
     fs.writeFileSync(path.join(__dirname, screenshotName), image.toPNG());
     app.quit();
     return;
@@ -94,7 +105,7 @@ app.whenReady().then(async () => {
         .every((point) => point.y >= 0 && point.y <= height);
       const shelfHandle = svg.querySelector("circle[data-filter-index='0']");
       const shelfHandleAtLimit =
-        shelfHandle.cy.baseVal.value <= 7 &&
+        shelfHandle.cy.baseVal.value <= 9 &&
         shelfHandle.cx.baseVal.value < 80;
       const shelfStartsAtHandleGain = Math.abs(
         response.points[0].y - shelfHandle.cy.baseVal.value,

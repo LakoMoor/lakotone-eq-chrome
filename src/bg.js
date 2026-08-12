@@ -138,7 +138,11 @@ async function routeMessage(message) {
   if (
     message.type === "getCurrentTabStatus" ||
     message.type === "getWorkspaceStatus" ||
-    message.type === "getFullRefresh"
+    message.type === "getFullRefresh" ||
+    message.type === "smartTune" ||
+    message.type === "toggleLiveSmartTune" ||
+    message.type === "getLiveSmartTuneStatus" ||
+    message.type === "captureMlTrainingExample"
   ) {
     const activeTab = await getActiveTab();
     return sendToOffscreen({ ...message, activeTabId: activeTab?.id ?? null });

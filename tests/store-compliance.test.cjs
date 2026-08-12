@@ -16,11 +16,19 @@ const privacyUrl =
 assert.match(popupHtml, /class="capture-disclosure"/);
 assert.ok(popupHtml.includes(privacyUrl));
 assert.ok(popupHtml.includes("https://github.com/LakoMoor/lakotone-eq-chrome"));
-assert.match(popupHtml, /Audio stays on your device/);
-assert.doesNotMatch(
+assert.match(popupHtml, /Nothing is recorded or sent to the developer/);
+assert.match(popupHtml, /Before audio capture/);
+assert.match(popupHtml, /Automatically equalize the active tab/);
+assert.match(popupJs, /CAPTURE_CONSENT_STORAGE_KEY/);
+assert.match(
   popupJs,
-  /if\s*\(!status\?\.streaming[\s\S]{0,200}startEqualizingCurrentTab\(\)/,
-  "Opening the popup must not start capture before an affirmative user action.",
+  /captureDisclosure\.classList\.toggle\([\s\S]{0,100}"consent-complete"[\s\S]{0,100}hasCaptureConsent\(\)/,
+  "The disclosure may be hidden only after stored affirmative consent.",
+);
+assert.match(
+  popupJs,
+  /hasCaptureConsent\(\) && autoStartIsEnabled\(\) && !status\?\.streaming/,
+  "Automatic capture must require previously stored consent.",
 );
 assert.match(privacyHtml, /<h1>Privacy Policy<\/h1>/);
 assert.match(privacyHtml, /Data the extension handles/);

@@ -28,7 +28,7 @@ async function createCleanOutputDirectory() {
 }
 
 async function buildJavaScript() {
-  const entryPoints = ["popup.js", "bg.js", "offscreen.js"].map((file) =>
+  const entryPoints = ["popup.js", "bg.js", "offscreen.js", "smart-tune-model.js"].map((file) =>
     path.join(sourceDirectory, file),
   );
 
@@ -45,7 +45,7 @@ async function buildJavaScript() {
     logLevel: "silent",
   });
 
-  for (const fileName of ["popup.js", "bg.js", "offscreen.js"]) {
+  for (const fileName of ["popup.js", "bg.js", "offscreen.js", "smart-tune-model.js"]) {
     const filePath = path.join(outputDirectory, fileName);
     const bundledCode = await fs.readFile(filePath, "utf8");
     const result = await minifyJavaScript(bundledCode, {
@@ -138,6 +138,7 @@ async function verifyProductionBuild() {
     ...Object.values(manifest.icons),
     "offscreen.html",
     "offscreen.js",
+    "smart-tune-model.js",
     "popup.css",
     "LICENSE",
     "NOTICE.md",
@@ -156,7 +157,7 @@ async function verifyProductionBuild() {
   ];
   const sizes = [];
 
-  for (const fileName of ["popup.js", "bg.js", "offscreen.js"]) {
+  for (const fileName of ["popup.js", "bg.js", "offscreen.js", "smart-tune-model.js"]) {
     const filePath = path.join(outputDirectory, fileName);
     const code = await fs.readFile(filePath, "utf8");
     new Function(code);

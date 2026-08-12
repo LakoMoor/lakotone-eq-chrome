@@ -1,12 +1,13 @@
 {
   "name": "lakotone-eq-production-build",
-  "version": "1.0.2",
+  "version": "1.4.0",
   "private": true,
   "license": "SEE LICENSE IN LICENSE",
   "scripts": {
+    "train:model": "node scripts/train-smart-tune-model.mjs",
     "build": "node scripts/build-chrome.mjs",
     "package": "npm run build && node scripts/package-chrome.mjs",
-    "test": "node tests/bg.test.cjs && node tests/popup-graph.test.cjs && node tests/store-compliance.test.cjs",
+    "test": "node tests/bg.test.cjs && node tests/popup-graph.test.cjs && node tests/popup-layout.test.cjs && node tests/smart-tune.test.cjs && node tests/store-compliance.test.cjs",
     "check": "npm test && npm run build"
   },
   "devDependencies": {

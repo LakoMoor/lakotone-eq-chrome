@@ -26,6 +26,9 @@ The extension processes audio locally with the Web Audio API. It contains no ana
 - live frequency spectrum;
 - master gain and built-in bass boost;
 - local presets with JSON import and export;
+- experimental Live Tune with a fast, fully on-device spectral model trained on 16,000 procedural audio mixtures and checked on 2,000 held-out mixtures;
+- optional personal ML Training from six or more local listening examples, with no recorded or uploaded audio;
+- adaptive bass headroom, a 28 Hz subsonic filter, and fast safety limiting;
 - controls for multiple processed tabs;
 - Manifest V3 and Chrome 116+ support.
 

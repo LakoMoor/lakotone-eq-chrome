@@ -32,6 +32,8 @@
       </ul>
       <h2>How data is used</h2>
       <p>Tab audio is used only to apply the user-selected equalizer and show the live spectrum. Tab information is used only to identify the selected tab, reject browser-internal pages that Chrome cannot capture, and show the list of tabs currently being processed. Settings and presets are used only to restore the user's sound configuration.</p>
+      <p>If the user explicitly enables experimental Smart Tune and starts Live Tune, a small trained neural network repeatedly analyses short 0.6-second spectrum windows, RMS level, signal peaks, and crest factor from the active tab. It uses these temporary features to select bass shelf frequency and gain and reduce muddy low-mid frequencies without changing the user's master-volume setting. The shipped model was trained offline on 16,000 deterministic procedural audio mixtures and checked against a separate 2,000-mixture validation set; no user audio is used for training. Audio and measurements are not recorded, retained, or uploaded.</p>
+      <p>If the user uses optional ML Training, the extension stores only short numerical spectrum features, the equalizer settings chosen by the user, and the chosen master level in extension-local browser storage. It does not store audio. After at least six examples, training runs entirely on the device and stores the resulting personal model locally. The user can delete all training examples and the personal model with the Reset training button.</p>
       <h2>Storage, retention, and deletion</h2>
       <p>Audio is processed in memory and is not recorded or retained. Interface preferences are stored locally in the extension. Presets are stored through <code>chrome.storage.sync</code>; if Chrome Sync is enabled, Chrome may synchronize those preset values between the user's browsers under the user's Google account. LakoTone EQ and its developer do not operate a server that receives these values.</p>
       <p>Users can delete individual presets in the extension. Uninstalling the extension or clearing its extension data removes local data. Synced data is also governed by the user's Chrome Sync settings.</p>
@@ -45,7 +47,10 @@
         <li><code>storage</code> saves settings and presets through Chrome's extension storage.</li>
       </ul>
       <h2>User choice</h2>
-      <p>Opening the extension does not start a new audio capture. The extension starts handling a tab's audio only after the user presses <strong>Equalize current tab</strong>. The user can stop processing at any time from the same button or from the Active tabs section.</p>
+      <p>The first audio capture starts only after the user presses <strong>Allow &amp; equalize current tab</strong>. At that time the user can choose whether future openings of LakoTone EQ should automatically equalize the active tab; this preference can be changed in the interface. The user can stop processing at any time from the same button or from the Active tabs section.</p>
+      <p>Smart Tune is disabled by default. Enabling it in Settings only reveals the <strong>Start Live Tune</strong> button; analysis begins only when the user presses that button. The user can stop continuous adaptation at any time with <strong>Stop Live Tune</strong>. It also stops when the associated tab capture stops.</p>
+      <h2>Chrome Web Store Limited Use</h2>
+      <p>The use of information received from Chrome APIs adheres to the Chrome Web Store User Data Policy, including the Limited Use requirements. Data is used only to provide the user-facing audio equalization features described here.</p>
       <h2>Children and sensitive data</h2>
       <p>The extension is not directed to children and does not intentionally collect personally identifying, financial, health, authentication, or personal communication data.</p>
       <h2>Changes and contact</h2>
