@@ -32,6 +32,12 @@ The extension processes audio locally with the Web Audio API. It contains no ana
 - controls for multiple processed tabs;
 - Manifest V3 and Chrome 116+ support.
 
+## On-device Smart Tune and personal ML
+
+Experimental Smart Tune analyses short spectrum and dynamics windows from the equalized tab, runs a compact neural network locally, and applies bounded corrections around the stable Speakers reference curve. Optional personal ML Training learns additional per-filter preferences from the user's deliberately saved EQ examples. Audio is never recorded or uploaded, and continuous adaptation does not change the user's Master level.
+
+Read **[How Smart Tune ML works](docs/SMART_TUNE_ML.md)** for the model architecture, eight input features, offline procedural training, personal-training algorithm, safety limits, privacy behavior, reproducibility commands, and known limitations.
+
 ## Install from source
 
 1. Download or clone this repository.
